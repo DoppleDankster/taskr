@@ -7,6 +7,7 @@ import (
 	"errors"
 
 	"github.com/doppledankster/taskr/internal/api"
+	"github.com/doppledankster/taskr/internal/store"
 )
 
 type config interface {
@@ -14,12 +15,16 @@ type config interface {
 }
 
 type Config struct {
-	API api.Config
+	API      api.Config
+	Database store.Config
 }
 
 func (c Config) Validate() error {
 	var errs []error
 	if err := c.API.Validate(); err != nil {
+		errs = append(errs, err)
+	}
+	if err := c.Database.Validate(); err != nil {
 		errs = append(errs, err)
 	}
 	return errors.Join(errs...)
