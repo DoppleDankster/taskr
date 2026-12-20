@@ -15,17 +15,17 @@ func NewService(s database) Service {
 }
 
 func (s Service) List(ctx context.Context, listID uuid.UUID) ([]Task, error) {
-	return s.db.List(ctx, listID)
+	return s.db.list(ctx, listID)
 }
 
 func (s Service) Get(ctx context.Context, listID uuid.UUID, taskID uuid.UUID) (Task, error) {
-	return s.db.Get(ctx, listID, taskID)
+	return s.db.get(ctx, listID, taskID)
 }
 
 func (s Service) Delete(ctx context.Context, listID uuid.UUID, taskID uuid.UUID) error {
-	return s.db.Delete(ctx, listID, taskID)
+	return s.db.delete(ctx, listID, taskID)
 }
 
 func (s Service) Create(ctx context.Context, t Task) (Task, error) {
-	return s.db.Create(ctx, t)
+	return s.db.create(ctx, t)
 }

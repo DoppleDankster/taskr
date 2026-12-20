@@ -18,9 +18,17 @@ func NewService(s Store) Service {
 }
 
 func (s Service) create(ctx context.Context, u newUser) (User, error) {
-	return User{}, nil
+	return s.db.create(ctx, u.AsUser())
 }
 
-func (s Service) delete(ctx context.Context, id uuid.UUID) error {
-	return nil
+func (s Service) delete(ctx context.Context, userID uuid.UUID) error {
+	return s.db.delete(ctx, userID)
+}
+
+func (s Service) get(ctx context.Context, userID uuid.UUID) (User, error) {
+	return s.db.GetByID(ctx, userID)
+}
+
+func (s Service) list(ctx context.Context, id uuid.UUID) ([]User, error) {
+	return s.db.List(ctx)
 }

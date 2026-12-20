@@ -13,15 +13,13 @@ import (
 )
 
 const (
-	tableName         = "task"
+	tableName         = "tasks"
 	pgUniqueViolation = "23505"
 )
 
 var (
-	psql       = sq.StatementBuilder.PlaceholderFormat(sq.Dollar)
-	allCols    = []string{"id", "list_id", "name", "details", "created_at", "updated_at", "is_starred", "due_date"}
-	insertCols = []string{"id", "list_id", "name", "details", "due_date"}
-
+	psql         = sq.StatementBuilder.PlaceholderFormat(sq.Dollar)
+	allCols      = []string{"id", "list_id", "name", "details", "created_at", "updated_at", "is_starred", "due_date"}
 	ErrNotFound  = errors.New("task not found")
 	ErrDuplicate = errors.New("task already exists")
 )
@@ -30,15 +28,15 @@ type database struct {
 	db store.DBTX
 }
 
-func NewStore(db store.DBTX) database {
+func NewDatabase(db store.DBTX) database {
 	return database{db: db}
 }
 
-func (d *database) Get(ctx context.Context, taskID uuid.UUID, listID uuid.UUID) (Task, error) {
+func (d *database) get(ctx context.Context, listID uuid.UUID, taskID uuid.UUID) (Task, error) {
 	query, args, err := psql.
-		Select("id", "list_id", "name", "details", "created_at", "updated_at").
+		Select(allCols...).
 		From(tableName).
-		Where(sq.Eq{"id": taskID, "deleted_at": nil, "list_id": listID}).
+		Where(sq.Eq{"id": taskID, "list_id": listID}).
 		ToSql()
 	if err != nil {
 		return Task{}, err
@@ -50,16 +48,16 @@ func (d *database) Get(ctx context.Context, taskID uuid.UUID, listID uuid.UUID) 
 	}
 	task, err := pgx.CollectOneRow(rows, pgx.RowToStructByName[Task])
 	if errors.Is(err, pgx.ErrNoRows) {
-		return Task{}, err
+		return Task{}, ErrNotFound
 	}
 	return task, err
 }
 
-func (d *database) List(ctx context.Context, listID uuid.UUID) ([]Task, error) {
+func (d *database) list(ctx context.Context, listID uuid.UUID) ([]Task, error) {
 	query, args, err := psql.
 		Select(allCols...).
 		From(tableName).
-		Where(sq.Eq{"deleted_at": nil, "list_id": listID}).
+		Where(sq.Eq{"list_id": listID}).
 		ToSql()
 	if err != nil {
 		return []Task{}, err
@@ -71,10 +69,10 @@ func (d *database) List(ctx context.Context, listID uuid.UUID) ([]Task, error) {
 	return pgx.CollectRows(rows, pgx.RowToStructByName[Task])
 }
 
-func (d *database) Create(ctx context.Context, t Task) (Task, error) {
+func (d *database) create(ctx context.Context, t Task) (Task, error) {
 	query, args, err := psql.Insert(tableName).
-		Columns(insertCols...).
-		Values(uuid.New(), t.ListID, t.Name, t.Details, t.DueDate).
+		Columns(allCols...).
+		Values(t.ID, t.ListID, t.Name, t.Details, t.CreatedAt, t.UpdatedAt, t.IsStarred, t.DueDate).
 		Suffix("RETURNING " + strings.Join(allCols, ", ")).
 		ToSql()
 	if err != nil {
@@ -92,7 +90,7 @@ func (d *database) Create(ctx context.Context, t Task) (Task, error) {
 	return task, err
 }
 
-func (d *database) Delete(ctx context.Context, listID uuid.UUID, taskID uuid.UUID) error {
+func (d *database) delete(ctx context.Context, listID uuid.UUID, taskID uuid.UUID) error {
 	query, args, err := psql.
 		Delete(tableName).
 		Where(sq.Eq{"list_id": listID, "id": taskID}).

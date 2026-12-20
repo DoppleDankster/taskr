@@ -34,7 +34,12 @@ func (h *Handler) create(c *gin.Context) {
 	if err != nil {
 		c.AbortWithStatusJSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 	}
-	c.JSON(http.StatusAccepted, gin.H{"status": "accepted"})
+	ctx := c.Request.Context()
+	u, err := h.s.create(ctx, payload)
+	if err != nil {
+		c.AbortWithError(http.StatusBadRequest, err)
+	}
+	c.JSON(http.StatusAccepted, u)
 }
 
 // delete removes a user's account.
